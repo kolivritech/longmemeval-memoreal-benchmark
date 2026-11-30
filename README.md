@@ -1,16 +1,16 @@
 # LongMemEval 2026 Reproducible Benchmark & Interactive Leaderboard (`Memoreal`)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-3ce0c0.svg)](LICENSE)
-[![Interactive Leaderboard](https://img.shields.io/badge/Live_Leaderboard-GitHub_Pages-8bf1dd)](https://kolivritech.github.io/longmemeval-memoreal-benchmark/)
+[![Interactive Leaderboard](https://img.shields.io/badge/Live_Leaderboard-GitHub_Pages-8bf1dd)](https://stasars.github.io/longmemeval-memoreal-benchmark/)
 [![Upstream Benchmark](https://img.shields.io/badge/Benchmark-ICLR_2025_LongMemEval-9a8cff)](https://github.com/xiaowu0162/LongMemEval)
 
-Open-source, reproducible evaluation harness (`evaluate_memoreal.py`), **102-item Modern Hebrew multi-session dataset** (`datasets/longmemeval_hebrew_102.jsonl`), and **interactive 2026 LongMemEval leaderboard** (`space/index.html` / [live GitHub Pages](https://kolivritech.github.io/longmemeval-memoreal-benchmark/)) comparing published long-term agent memory accuracy, recall latency (`p50`/`p95`), and write-time LLM token costs.
+Open-source, reproducible evaluation harness (`evaluate_memoreal.py`), **102-item Modern Hebrew multi-session dataset** (`datasets/longmemeval_hebrew_102.jsonl`), and **interactive 2026 LongMemEval leaderboard** (`space/index.html` / [live GitHub Pages](https://stasars.github.io/longmemeval-memoreal-benchmark/)) comparing published long-term agent memory accuracy, recall latency (`p50`/`p95`), and write-time LLM token costs.
 
 ---
 
 ## Live Interactive 2026 Leaderboard
 
-**Explore the interactive leaderboard:** **[https://kolivritech.github.io/longmemeval-memoreal-benchmark/](https://kolivritech.github.io/longmemeval-memoreal-benchmark/)**
+**Explore the interactive leaderboard:** **[https://stasars.github.io/longmemeval-memoreal-benchmark/](https://stasars.github.io/longmemeval-memoreal-benchmark/)**
 
 | Memory System | Published LongMemEval Score | Recall Latency | LLM Write-Token Cost | Primary Sources |
 | --- | --- | --- | --- | --- |
