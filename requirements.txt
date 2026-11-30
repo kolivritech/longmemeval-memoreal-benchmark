@@ -1,0 +1,5 @@
+# HTTP client compatible with xiaowu0162/LongMemEval's official evaluate_qa.py (openai==1.35.1)
+httpx>=0.27,<0.28
+
+# Optional: offline test suite
+pytest>=8.0

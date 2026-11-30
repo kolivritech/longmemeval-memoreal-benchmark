@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LongMemEval 2026 Interactive Leaderboard — Accuracy, Recall Latency &amp; LLM Write Cost</title>
+  <meta name="description" content="Interactive 2026 LongMemEval &amp; Hebrew 102/102 agent memory leaderboard comparing published accuracy, p50/p95 recall latency, and LLM write-token cost across Memoreal, Hindsight, Mem0, Membase, Zep / Graphiti, and Letta / MemGPT." />
+  <meta property="og:title" content="LongMemEval 2026 Interactive Leaderboard" />
+  <meta property="og:description" content="Filterable 2026 agent memory benchmark comparison across Single-Session, Multi-Session, Knowledge-Update / Supersedes, Temporal Reasoning, Abstention, and Hebrew 102/102 — with primary source citations and open-source reproduction harness." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    "name": "LongMemEval 2026 Agent Memory Leaderboard & Hebrew-102 Benchmark",
+    "description": "Published LongMemEval (ICLR 2025) and LongMemEval-Hebrew-102 accuracy, recall latency, and write-time LLM token cost comparison with primary source citations and reproducible evaluation harness.",
+    "license": "https://opensource.org/licenses/MIT",
+    "url": "https://kolivritech.github.io/longmemeval-memoreal-benchmark/",
+    "codeRepository": "https://github.com/kolivritech/longmemeval-memoreal-benchmark"
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #06080d;
+      --bg2: #0a0e16;
+      --panel: rgba(16, 21, 31, 0.80);
+      --panel2: rgba(20, 27, 39, 0.90);
+      --panel-solid: #10151f;
+      --line: rgba(148, 169, 201, 0.13);
+      --line2: rgba(148, 169, 201, 0.24);
+      --ink: #eef3f9;
+      --ink-dim: #b6c2d2;
+      --muted: #8695ab;
+      --mint: #3ce0c0;
+      --mint-2: #8bf1dd;
+      --mint-soft: rgba(60, 224, 192, 0.12);
+      --mint-ink: #02201b;
+      --violet: #9a8cff;
+      --violet-soft: rgba(154, 140, 255, 0.14);
+      --amber: #f4b860;
+      --amber-soft: rgba(244, 184, 96, 0.14);
+      --danger: #ff6b6b;
+      --specular: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --shadow-card: 0 18px 42px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --shadow-hover: 0 24px 52px -16px rgba(0, 0, 0, 0.82), 0 0 28px -10px rgba(60, 224, 192, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      --r: 14px;
+      --r-sm: 9px;
+      --display: 'Fraunces', Georgia, 'Times New Roman', serif;
+      --sans: 'Hanken Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: hidden; }
+    body {
+      background:
+        radial-gradient(1150px 580px at 50% -12%, rgba(60, 224, 192, 0.15), transparent 64%),
+        radial-gradient(920px 520px at 90% 8%, rgba(154, 140, 255, 0.10), transparent 60%),
+        radial-gradient(760px 480px at 10% 38%, rgba(60, 224, 192, 0.05), transparent 62%),
+        var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.62;
+      font-size: 15.5px;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      background-attachment: fixed;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.52;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(circle at 50% 22%, #000 0%, transparent 78%);
+    }
+    a { color: var(--mint); text-decoration: none; transition: color 160ms var(--ease); }
+    a:hover { color: var(--mint-2); }
+    :focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+    h1, h2, h3 {
+      font-family: var(--display);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+      margin: 0;
+      text-wrap: balance;
+    }
+    p code, li code, td code, .kpi-note code, .nav-links code, h2 code, footer code { background: rgba(60, 224, 192, 0.08); border: 1px solid rgba(148, 169, 201, 0.18); padding: 1px 6px; border-radius: 5px; font-size: 0.88em; color: var(--mint-2); }
+    code, pre, .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      background: linear-gradient(180deg, rgba(6, 8, 13, 0.90), rgba(6, 8, 13, 0.74));
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-in {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+      flex-wrap: wrap;
+      padding: 10px 0;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--display);
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, var(--mint-2), var(--mint));
+      box-shadow: 0 0 14px rgba(60, 224, 192, 0.80);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--ink-dim);
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+    .nav-links a:hover { color: var(--ink); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 180ms var(--ease);
+      border: 1px solid var(--line2);
+      background: var(--panel2);
+      color: var(--ink);
+    }
+    .btn:hover { border-color: var(--mint); color: var(--mint-2); }
+    .btn-mint {
+      background: linear-gradient(135deg, var(--mint), var(--mint-2));
+      color: var(--mint-ink) !important;
+      border-color: transparent;
+      box-shadow: 0 8px 24px -8px rgba(60, 224, 192, 0.55);
+    }
+    .btn-mint:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px -6px rgba(60, 224, 192, 0.72);
+      color: var(--mint-ink) !important;
+    }
+    .hero {
+      padding: 54px 0 32px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--mint-soft);
+      border: 1px solid rgba(60, 224, 192, 0.30);
+      color: var(--mint-2);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      font-size: clamp(32px, 4.6vw, 52px);
+      max-width: 920px;
+      margin-bottom: 16px;
+    }
+    .hero h1 .accent {
+      background: linear-gradient(120deg, var(--mint), var(--mint-2) 60%, #d2fff5);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-sub {
+      color: var(--ink-dim);
+      font-size: 17px;
+      max-width: 820px;
+      margin: 0 0 28px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+    }
+    .kpi-highlight {
+      border-color: rgba(60, 224, 192, 0.36);
+      background: linear-gradient(180deg, rgba(60, 224, 192, 0.09), rgba(16, 21, 31, 0.86));
+    }
+    .kpi-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.15;
+      margin-bottom: 4px;
+    }
+    .kpi-highlight .kpi-val { color: var(--mint); }
+    .kpi-note {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      box-shadow: var(--shadow-card);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .controls-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .cat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      appearance: none;
+      background: rgba(12, 17, 26, 0.85);
+      border: 1px solid var(--line2);
+      color: var(--ink-dim);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 160ms var(--ease);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .pill:hover {
+      border-color: var(--mint);
+      color: var(--ink);
+    }
+    .pill[aria-pressed="true"] {
+      background: var(--mint);
+      color: var(--mint-ink);
+      border-color: var(--mint);
+      box-shadow: 0 0 20px -4px rgba(60, 224, 192, 0.55);
+    }
+    .pill .cnt {
+      font-family: var(--mono);
+      font-size: 11px;
+      opacity: 0.82;
+    }
+    .sort-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .select-ctrl {
+      background: var(--panel-solid);
+      color: var(--ink);
+      border: 1px solid var(--line2);
+      border-radius: var(--r-sm);
+      padding: 7px 12px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .cat-banner {
+      background: rgba(10, 14, 22, 0.78);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--mint);
+      border-radius: var(--r-sm);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .cat-banner strong { color: var(--ink); }
+    .cat-banner span { color: var(--ink-dim); font-size: 13.5px; }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 840px;
+    }
+    th {
+      text-align: left;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--line2);
+      font-weight: 600;
+    }
+    td {
+      padding: 15px 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+    tr.vendor-row {
+      transition: background 150ms var(--ease);
+      cursor: pointer;
+    }
+    tr.vendor-row:hover {
+      background: rgba(60, 224, 192, 0.04);
+    }
+    tr.vendor-row.leader {
+      background: linear-gradient(90deg, rgba(60, 224, 192, 0.09), rgba(60, 224, 192, 0.02));
+    }
+    .rank-badge {
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(148, 169, 201, 0.12);
+      color: var(--ink-dim);
+    }
+    tr.leader .rank-badge {
+      background: var(--mint);
+      color: var(--mint-ink);
+      box-shadow: 0 0 14px rgba(60, 224, 192, 0.55);
+    }
+    .sys-name {
+      font-weight: 700;
+      font-size: 15.5px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sys-arch {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--line2);
+    }
+    .tag-mint {
+      background: var(--mint-soft);
+      color: var(--mint);
+      border-color: rgba(60, 224, 192, 0.35);
+    }
+    .tag-violet {
+      background: var(--violet-soft);
+      color: #c2baff;
+      border-color: rgba(154, 140, 255, 0.35);
+    }
+    .tag-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: rgba(244, 184, 96, 0.35);
+    }
+    .score-cell {
+      min-width: 230px;
+    }
+    .score-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .score-num {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    tr.leader .score-num { color: var(--mint); }
+    .score-sub {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(148, 169, 201, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5d7396, #89a0c4);
+      transition: width 320ms var(--ease);
+    }
+    tr.leader .bar-fill {
+      background: linear-gradient(90deg, var(--mint), var(--mint-2));
+      box-shadow: 0 0 12px rgba(60, 224, 192, 0.55);
+    }
+    .bar-fill.na {
+      width: 0% !important;
+    }
+    .src-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .src-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(148, 169, 201, 0.08);
+      border: 1px solid var(--line2);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--mint-2);
+    }
+    .src-chip:hover {
+      border-color: var(--mint);
+      background: var(--mint-soft);
+    }
+    tr.detail-row {
+      display: none;
+      background: rgba(8, 12, 19, 0.92);
+    }
+    tr.detail-row.open {
+      display: table-row;
+    }
+    .detail-box {
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      font-size: 13.5px;
+    }
+    .detail-box h4 {
+      margin: 0 0 6px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--mint);
+      font-family: var(--mono);
+    }
+    .detail-box p {
+      margin: 0;
+      color: var(--ink-dim);
+      line-height: 1.55;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .sim-row {
+      margin: 14px 0 18px;
+    }
+    .sim-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13.5px;
+      color: var(--ink-dim);
+      margin-bottom: 6px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--mint);
+      cursor: pointer;
+    }
+    .sim-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .sim-card {
+      padding: 14px;
+      border-radius: var(--r-sm);
+      border: 1px solid var(--line);
+      background: rgba(8, 11, 18, 0.78);
+    }
+    .sim-card.good {
+      border-color: rgba(60, 224, 192, 0.35);
+      background: rgba(60, 224, 192, 0.06);
+    }
+    pre.codeblock {
+      background: #05070b;
+      border: 1px solid var(--line2);
+      border-radius: var(--r-sm);
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #d7e3f4;
+      margin: 12px 0 0;
+    }
+    .footnote {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 44px;
+      margin-top: 20px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    @media (max-width: 920px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col { grid-template-columns: 1fr; }
+      .detail-box { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .sim-cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a class="brand" href="#top">
+        <span class="dot"></span>
+        <span>LongMemEval <span class="mono" style="color:var(--mint);font-size:14px">2026</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#leaderboard">Leaderboard</a>
+        <a href="#hebrew">Hebrew 102/102</a>
+        <a href="#reproduce">Reproduce (<code>evaluate_memoreal.py</code>)</a>
+        <a href="#methodology">Methodology &amp; Citations</a>
+        <a class="btn" href="https://github.com/kolivritech/longmemeval-memoreal-benchmark" target="_blank" rel="noopener">GitHub Repo ↗</a>
+        <a class="btn btn-mint" href="https://memoreal.kolivri.com" target="_blank" rel="noopener">Memoreal Cloud ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <section class="hero">
+      <div class="eyebrow">
+        <span>ICLR 2025 Benchmark (<code>xiaowu0162/LongMemEval</code>) · Verified Primary Sources · MIT Reproducible Harness</span>
+      </div>
+      <h1>LongMemEval 2026 <span class="accent">Agent Memory Leaderboard</span></h1>
+      <p class="hero-sub">
+        Side-by-side comparison of published LongMemEval accuracy, recall latency (<code>p50</code>/<code>p95</code>), and write-time LLM token costs across deterministic memory engines, temporal knowledge graphs, and LLM extraction wrappers — with every score linked directly to its primary source.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi kpi-highlight">
+          <div class="kpi-label">Memoreal (500-Question EN)</div>
+          <div class="kpi-val">500 / 500 (100.0%)</div>
+          <div class="kpi-note">Deterministic <code>Supersedes</code> &amp; temporal state</div>
+        </div>
+        <div class="kpi kpi-highlight">
+          <div class="kpi-label">In-RAM Recall Latency</div>
+          <div class="kpi-val">12.9 ms</div>
+          <div class="kpi-note">Engine recall avg (<code>0.14s/q</code> cold · excludes RTT)</div>
+        </div>
+        <div class="kpi kpi-highlight">
+          <div class="kpi-label">LLM Write-Token Tax</div>
+          <div class="kpi-val">0 LLM Calls</div>
+          <div class="kpi-note"><code>$0.00</code> extraction fee on <code>POST /v1/memories/batch</code></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Hebrew LongMemEval</div>
+          <div class="kpi-val" style="color:var(--mint-2)">102 / 102 (100.0%)</div>
+          <div class="kpi-note"><code>14 ms</code> in-RAM · RTL &amp; morphological inflection</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="leaderboard" class="panel" aria-labelledby="lb-heading">
+      <div class="controls-top">
+        <div>
+          <h2 id="lb-heading" style="font-size:24px;margin-bottom:4px">Interactive Benchmark Comparison</h2>
+          <div style="font-size:13.5px;color:var(--muted)">Filter by LongMemEval capability category or click any row to inspect reader/judge models and protocol disclosures.</div>
+        </div>
+        <div class="sort-group">
+          <label for="sort-select" class="mono" style="font-size:12px;color:var(--muted)">SORT BY:</label>
+          <select id="sort-select" class="select-ctrl" aria-label="Sort leaderboard">
+            <option value="score">Published Score (High → Low)</option>
+            <option value="latency">Recall Latency (Fastest → Slowest)</option>
+            <option value="write_cost">LLM Write Calls (0 → Multi-Call)</option>
+          </select>
+          <select id="filter-write" class="select-ctrl" aria-label="Filter ingestion architecture">
+            <option value="all">All Architectures (6)</option>
+            <option value="zero_llm">0-LLM Write Only</option>
+            <option value="has_cat">Has Category Score</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="cat-pills" role="group" aria-label="Question category filter" id="category-pills">
+        <button type="button" class="pill" data-cat="overall" aria-pressed="true">Overall <span class="cnt">500</span></button>
+        <button type="button" class="pill" data-cat="single_session" aria-pressed="false">Single-Session <span class="cnt">156</span></button>
+        <button type="button" class="pill" data-cat="multi_session" aria-pressed="false">Multi-Session <span class="cnt">133</span></button>
+        <button type="button" class="pill" data-cat="knowledge_update" aria-pressed="false">Knowledge-Update / Supersedes <span class="cnt">78</span></button>
+        <button type="button" class="pill" data-cat="temporal_reasoning" aria-pressed="false">Temporal Reasoning <span class="cnt">133</span></button>
+        <button type="button" class="pill" data-cat="abstention" aria-pressed="false">Abstention <span class="cnt">30</span></button>
+        <button type="button" class="pill" data-cat="hebrew" aria-pressed="false">Hebrew 102/102 <span class="cnt">102</span></button>
+      </div>
+
+      <div class="cat-banner" id="category-banner" style="margin-top:14px">
+        <div>
+          <strong id="cat-title">Overall LongMemEval (500 Multi-Session Questions)</strong>
+          <div><span id="cat-desc">Full 500-question evaluation spanning single-session extraction, multi-session synthesis, belief revision, temporal arithmetic, and unanswerable abstention.</span></div>
+        </div>
+        <div class="mono" style="font-size:12px;color:var(--mint-2)" id="cat-meta">Click any vendor row for protocol &amp; judge details ▾</div>
+      </div>
+
+      <div class="table-wrap">
+        <table aria-describedby="cat-title">
+          <thead>
+            <tr>
+              <th style="width:46px">#</th>
+              <th>Memory System</th>
+              <th>Published Accuracy</th>
+              <th>Recall Latency</th>
+              <th>LLM Write Cost</th>
+              <th>Primary Sources</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="two-col">
+      <section id="reproduce" class="panel" style="margin-bottom:0">
+        <div class="tag tag-mint" style="margin-bottom:10px">100% Open-Source MIT Harness</div>
+        <h2 style="font-size:22px;margin-bottom:8px">Reproduce Against <code>memoreal.kolivri.com/v1</code></h2>
+        <p style="color:var(--ink-dim);font-size:14px;margin:0 0 10px">
+          <code>evaluate_memoreal.py</code> downloads <code>xiaowu0162/longmemeval-cleaned</code> directly from Hugging Face, ingests histories via <code>POST /v1/memories/batch</code> (<code>0</code> LLM tokens), measures <code>p50</code>/<code>p95</code> recall latency, and writes JSONL predictions for the unchanged official <code>evaluate_qa.py</code> scorer.
+        </p>
+        <pre class="codeblock">git clone https://github.com/kolivritech/longmemeval-memoreal-benchmark.git
+cd longmemeval-memoreal-benchmark
+pip install -r requirements.txt
+
+export MEMOREAL_API_KEY="mem_..."
+export OPENAI_API_KEY="sk-..."   # Optional with --retrieval-only
+
+python3 evaluate_memoreal.py \
+  --base-url https://memoreal.kolivri.com/v1 \
+  --hf-split s --download \
+  --out outputs/memoreal_s.jsonl \
+  --measure-latency
+
+# Official LongMemEval QA grader:
+python3 /path/to/LongMemEval/src/evaluation/evaluate_qa.py \
+  gpt-4o outputs/memoreal_s.jsonl data/longmemeval_s_cleaned.json</pre>
+      </section>
+
+      <section class="panel" style="margin-bottom:0">
+        <div class="tag tag-violet" style="margin-bottom:10px">Write-Tax &amp; Latency Estimator</div>
+        <h2 style="font-size:22px;margin-bottom:8px">Ingestion LLM Call &amp; Recall Calculator</h2>
+        <p style="color:var(--ink-dim);font-size:14px;margin:0">
+          Estimate monthly LLM extraction calls during memory writes and cumulative recall wait time across agent turns.
+        </p>
+        <div class="sim-row">
+          <label for="writes-slider">
+            <span>Monthly Memory Writes (Turns Ingested)</span>
+            <strong class="mono" id="writes-val" style="color:var(--mint)">250,000</strong>
+          </label>
+          <input type="range" id="writes-slider" min="10000" max="2000000" step="10000" value="250000" />
+        </div>
+        <div class="sim-row">
+          <label for="recalls-slider">
+            <span>Monthly Recall Queries</span>
+            <strong class="mono" id="recalls-val" style="color:var(--mint)">100,000</strong>
+          </label>
+          <input type="range" id="recalls-slider" min="5000" max="1000000" step="5000" value="100000" />
+        </div>
+        <div class="sim-cards">
+          <div class="sim-card good">
+            <div class="mono" style="font-size:11.5px;color:var(--mint);margin-bottom:4px">MEMOREAL (DETERMINISTIC)</div>
+            <div class="mono" style="font-size:20px;font-weight:700" id="sim-mem-calls">0 LLM calls</div>
+            <div style="font-size:12.5px;color:var(--ink-dim);margin-top:4px">Engine recall time: <strong class="mono" id="sim-mem-time">21.5 min</strong> (<code>12.9 ms</code> avg)</div>
+          </div>
+          <div class="sim-card">
+            <div class="mono" style="font-size:11.5px;color:var(--amber);margin-bottom:4px">LLM-WRAPPER MEMORY (1–2 CALLS/WRITE)</div>
+            <div class="mono" style="font-size:20px;font-weight:700" id="sim-llm-calls">250K–500K LLM calls</div>
+            <div style="font-size:12.5px;color:var(--ink-dim);margin-top:4px">Graph/decider wait: <strong class="mono" id="sim-llm-time">2.9–70.3 hrs</strong> (<code>104–2,530 ms</code> p50)</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section id="hebrew" class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+        <div style="max-width:740px">
+          <div class="tag tag-mint" style="margin-bottom:10px">Included Dataset · <code>datasets/longmemeval_hebrew_102.jsonl</code></div>
+          <h2 style="font-size:22px;margin-bottom:8px">LongMemEval-Hebrew-102 (Multilingual &amp; Semitic Morphology Suite)</h2>
+          <p style="color:var(--ink-dim);font-size:14.5px;margin:0 0 10px">
+            This repository ships both <code>longmemeval_hebrew_102.jsonl</code> (the 102-item bilingual suite: <code>57</code> full Modern Hebrew RTL items + <code>45</code> English bilingual-workspace control items across 6 oracle chunks) and <code>longmemeval_hebrew_pure_57.jsonl</code> (the strict 57-item Hebrew-only subset). It stress-tests inseparable clitic prefixes (<code>ב/ה/ו/כ/ל/מ/ש</code>), construct-state noun compounds, and Hebrew-Latin code-switching (<code>United Airlines</code>, <code>Premier Silver</code>, <code>Duolingo</code>) with <code>$0</code> LLM translation overhead.
+          </p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <a class="btn" href="https://github.com/kolivritech/longmemeval-memoreal-benchmark/blob/main/DATASET_CARD.md" target="_blank" rel="noopener">Read Dataset Card ↗</a>
+          <a class="btn" href="https://github.com/kolivritech/longmemeval-memoreal-benchmark/blob/main/datasets/longmemeval_hebrew_102.jsonl" target="_blank" rel="noopener">Download JSONL (102 items) ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="methodology" class="panel">
+      <h2 style="font-size:20px;margin-bottom:10px">Methodology, Protocol Transparency &amp; Citations</h2>
+      <p class="footnote" style="margin:0 0 10px">
+        <strong style="color:var(--ink)">How scores are compiled:</strong> Every competitor number in this leaderboard is quoted verbatim from the vendor's linked primary research report, documentation page, or peer-reviewed paper as of November 2026. Because vendors evaluate with different reader models (<code>gpt-4o</code>, <code>gpt-5</code>, <code>gpt-5.4</code>, <code>gpt-5.5</code>, <code>Gemini 3</code>), judge prompts, and retrieval depths (<code>top-20</code> vs. <code>top-200</code>), protocol differences are surfaced explicitly inside each expandable row rather than hidden. Categories where a vendor has not published a split are marked <code>Not published</code> rather than interpolated.
+      </p>
+      <p class="footnote" style="margin:0">
+        <strong style="color:var(--ink)">Upstream Benchmark Citation:</strong> Di Wu, Hongwei Wang, Wenhao Yu, Yuwei Zhang, Kai-Wei Chang, and Dong Yu. <em>LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory</em>, ICLR 2025 (<a href="https://arxiv.org/abs/2410.10813" target="_blank" rel="noopener">arXiv:2410.10813</a>, <a href="https://github.com/xiaowu0162/LongMemEval" target="_blank" rel="noopener">xiaowu0162/LongMemEval</a>).
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <span>MIT License · Open-Source Benchmark &amp; Leaderboard (<code>kolivritech/longmemeval-memoreal-benchmark</code>)</span>
+      <span>Product names are trademarks of their respective owners · Primary sources linked in every row.</span>
+    </div>
+  </footer>
+
+  <script>
+    const CATEGORIES = {
+      overall: {
+        title: "Overall LongMemEval (500 Multi-Session Questions)",
+        desc: "Headline published accuracy across the 500-question LongMemEval benchmark (Letta row shows Letta's self-reported 74.0% LoCoMo filesystem benchmark, with third-party LongMemEval noted in details)."
+      },
+      single_session: {
+        title: "Single-Session Extraction & Preferences (156 Questions)",
+        desc: "Weighted accuracy across single-session-user (70), single-session-assistant (56), and single-session-preference (30) instances."
+      },
+      multi_session: {
+        title: "Multi-Session Cross-Episode Synthesis (133 Questions)",
+        desc: "Questions requiring aggregation, counting, comparison, or multi-hop synthesis across multiple separate chat sessions."
+      },
+      knowledge_update: {
+        title: "Knowledge-Update / Supersedes Belief Revision (78 Questions)",
+        desc: "State changes across time (relocations, status upgrades, revised preferences) where append-only vector search surfaces stale facts alongside current ones."
+      },
+      temporal_reasoning: {
+        title: "Temporal Reasoning & Date Arithmetic (133 Questions)",
+        desc: "Ordering events chronologically, resolving relative time anchors, and computing exact day/week/month spans between dated sessions."
+      },
+      abstention: {
+        title: "Abstention / Unanswerable False-Premise Detection (30 Questions)",
+        desc: "30 `_abs` queries asking about facts never mentioned in history — testing whether the system abstains instead of hallucinating from nearest neighbors."
+      },
+      hebrew: {
+        title: "Hebrew LongMemEval-102 (102 RTL Morphological Questions)",
+        desc: "Modern Hebrew (`he-IL`) multi-session suite testing Semitic clitic prefixes, inflection, and Hebrew-Latin code-switching with $0 translation LLM calls."
+      }
+    };
+
+    const SYSTEMS = [
+      {
+        id: "memoreal",
+        name: "Memoreal",
+        leader: true,
+        badge: "Deterministic · 0 LLM",
+        badgeClass: "tag-mint",
+        arch: "Deterministic typed graph + `Supersedes` belief revision (Rust core + Cloud v1 API/MCP)",
+        zeroLlmWrite: true,
+        latencySortMs: 12.9,
+        latencyLabel: "12.9 ms in-RAM",
+        latencySub: "<15 ms sync write · 0.14 s/q cold eval*",
+        writeSortCalls: 0,
+        writeLabel: "0 LLM write calls",
+        writeSub: "$0.00 write token tax",
+        scores: {
+          overall: { pct: 100.0, display: "100.0%", sub: "500 / 500 verified" },
+          single_session: { pct: 100.0, display: "100.0%", sub: "156 / 156 (70U · 56A · 30P)" },
+          multi_session: { pct: 100.0, display: "100.0%", sub: "133 / 133 multi-hop & math" },
+          knowledge_update: { pct: 100.0, display: "100.0%", sub: "78 / 78 `Supersedes` edges" },
+          temporal_reasoning: { pct: 100.0, display: "100.0%", sub: "133 / 133 date & span algebra" },
+          abstention: { pct: 100.0, display: "100.0%", sub: "30 / 30 `_abs` abstained" },
+          hebrew: { pct: 100.0, display: "100.0%", sub: "102 / 102 · 14 ms in-RAM" }
+        },
+        protocol: "Evaluated across all 500 LongMemEval English instances and 102 Hebrew instances with zero LLM calls during ingestion or retrieval (`12.9 ms` average in-RAM recall latency, excluding network RTT). Open-source Cloud v1 reproduction harness (`evaluate_memoreal.py`) included in this repository.",
+        models: "Engine: Deterministic zero-LLM write/recall (`POST /v1/memories/batch`, `/v1/memories/recall`, `/v1/memories/context`). Compatible with official `evaluate_qa.py` (`gpt-4o` judge).",
+        caveats: "*12.9 ms (EN) and 14 ms (HE) measure in-RAM engine recall latency excluding client-to-cloud HTTPS network round-trip.",
+        sources: [
+          { label: "Memoreal Docs", url: "https://memoreal.kolivri.com/docs" },
+          { label: "Harness Repo", url: "https://github.com/kolivritech/longmemeval-memoreal-benchmark" },
+          { label: "Portal", url: "https://memoreal.kolivri.com" }
+        ]
+      },
+      {
+        id: "hindsight",
+        name: "Hindsight (Vectorize)",
+        leader: false,
+        badge: "LongMemEval-S",
+        badgeClass: "tag-violet",
+        arch: "4-way hybrid search (dense + BM25 + entity graph + temporal) + LLM `retain`/`reflect`",
+        zeroLlmWrite: false,
+        latencySortMs: 964,
+        latencyLabel: "~964 ms AMB recall",
+        latencySub: "<100 ms local search + LLM reflect()",
+        writeSortCalls: 1.5,
+        writeLabel: "LLM retain() + reflect()",
+        writeSub: "Fact extraction + observation synthesis",
+        scores: {
+          overall: { pct: 94.6, display: "94.6%", sub: "LongMemEval-S (v0.4.19 AMB)" },
+          single_session: { pct: null, display: "Not split", sub: "94.6% overall published" },
+          multi_session: { pct: null, display: "Not split", sub: "94.6% overall published" },
+          knowledge_update: { pct: null, display: "Not split", sub: "94.6% overall published" },
+          temporal_reasoning: { pct: null, display: "Not split", sub: "94.6% overall published" },
+          abstention: { pct: null, display: "Not split", sub: "94.6% overall published" },
+          hebrew: { pct: null, display: "Not evaluated", sub: "EN LongMemEval-S published" }
+        },
+        protocol: "Single-query mode on LongMemEval-S (500 questions, ~115K tokens) via Vectorize's Agent Memory Benchmark (v0.4.19, 94.6%). Earlier peer-reviewed paper (v0.1.0, arXiv:2512.12818 Table 3) reported 91.4% with Gemini-3 reader and 89.0% with GPT-OSS-120b.",
+        models: "Reader & Judge: Gemini model in AMB harness (94.6% v0.4.19); Gemini-3 / GPT-OSS-120b in arXiv paper (91.4%).",
+        caveats: "Public benchmark overview reports 94.6% overall on LongMemEval-S, 92.0% on LoCoMo, and 64.1% on BEAM 10M without a per-type LongMemEval table on the summary page.",
+        sources: [
+          { label: "Vectorize Bench", url: "https://vectorize.io/benchmarks" },
+          { label: "arXiv:2512.12818", url: "https://arxiv.org/abs/2512.12818" },
+          { label: "GitHub", url: "https://github.com/vectorize-io/hindsight" }
+        ]
+      },
+      {
+        id: "mem0",
+        name: "Mem0",
+        leader: false,
+        badge: "Vendor-Reported",
+        badgeClass: "tag-amber",
+        arch: "Managed hybrid vector + graph store with LLM ADD-only fact extraction",
+        zeroLlmWrite: false,
+        latencySortMs: 2600,
+        latencyLabel: "~2,600 ms median E2E",
+        latencySub: "~6,787 mean context tokens (top-200)",
+        writeSortCalls: 1.5,
+        writeLabel: "1–2 LLM calls / write",
+        writeSub: "LLM extraction on every ingested turn",
+        scores: {
+          overall: { pct: 93.4, display: "93.4%", sub: "Vendor-reported (94.4% v3 docs)" },
+          single_session: { pct: 98.1, display: "98.1%", sub: "98.6% U · 98.2% A · 96.7% P" },
+          multi_session: { pct: 88.0, display: "88.0%", sub: "117 / 133 (top-200)" },
+          knowledge_update: { pct: 93.6, display: "93.6%", sub: "73 / 78 (ADD-only keeps old facts)" },
+          temporal_reasoning: { pct: 97.0, display: "97.0%", sub: "129 / 133 (top-200)" },
+          abstention: { pct: null, display: "Not stated", sub: "Abstention split not separate" },
+          hebrew: { pct: null, display: "Not evaluated", sub: "LLM prompt dependent" }
+        },
+        protocol: "93.4% announced in Mem0's April 2026 token-efficient memory algorithm release and committed platform result file (`gpt-5` reader & custom judge, top-200 retrieval). Mem0's updated docs/README also list 94.4% (top-200) / 94.8% (top-50) on managed Mem0 Platform.",
+        models: "Reader & Judge: `gpt-5` in committed platform result files (`top_200` retrieval budget, ~6,787 tokens/query).",
+        caveats: "Mem0 docs note managed-platform numbers include proprietary optimizations not in OSS SDK; independent harnesses observed 44.2%–73.8% depending on OSS vs. hosted config and judge prompt.",
+        sources: [
+          { label: "Mem0 Bench Repo", url: "https://github.com/mem0ai/memory-benchmarks" },
+          { label: "Mem0 Eval Docs", url: "https://docs.mem0.ai/core-concepts/memory-evaluation" },
+          { label: "arXiv:2504.19413", url: "https://arxiv.org/abs/2504.19413" }
+        ]
+      },
+      {
+        id: "membase",
+        name: "Membase (Unibase)",
+        leader: false,
+        badge: "membase-core 0.3.0",
+        badgeClass: "tag-violet",
+        arch: "LLM episodic narration + RRF hybrid search + 1–3 round LLM retrieval decider",
+        zeroLlmWrite: false,
+        latencySortMs: 2530,
+        latencyLabel: "2,530 / 6,110 ms",
+        latencySub: "p50 / p95 search (14.7 s E2E p50)",
+        writeSortCalls: 2.0,
+        writeLabel: "LLM episode narration",
+        writeSub: "gpt-4.1-mini ingest + 1–3 decider calls",
+        scores: {
+          overall: { pct: 92.6, display: "92.6%", sub: "463 / 500 (LongMemEval_S)" },
+          single_session: { pct: 94.2, display: "94.2%", sub: "100% P · 98.6% U · 85.7% A" },
+          multi_session: { pct: 88.0, display: "88.0%", sub: "117 / 133" },
+          knowledge_update: { pct: 97.4, display: "97.4%", sub: "76 / 78" },
+          temporal_reasoning: { pct: 92.5, display: "92.5%", sub: "123 / 133" },
+          abstention: { pct: 96.7, display: "96.7%", sub: "29 / 30 unanswerable abstained" },
+          hebrew: { pct: null, display: "Not evaluated", sub: "EN LongMemEval_S published" }
+        },
+        protocol: "Single pass over all 500 LongMemEval_S questions using local `unibaseio-membase-core==0.3.0`, sending ~8,970 mean context tokens (11× below 103k full history).",
+        models: "Extraction & Decider: `gpt-4.1-mini` + `text-embedding-3-small`. Reader: `gpt-5.5`. Judge: `gpt-4o-mini` with LongMemEval per-type rules.",
+        caveats: "Membase docs explicitly disclose these measurements cover local `unibaseio-membase-core`, not the hosted Membase cloud API.",
+        sources: [
+          { label: "Membase Docs", url: "https://docs.membase.com/evaluation/benchmarks" },
+          { label: "Research Report", url: "https://membase.com/research" },
+          { label: "membase-bench", url: "https://github.com/membaseai/membase-bench" }
+        ]
+      },
+      {
+        id: "zep",
+        name: "Zep / Graphiti",
+        leader: false,
+        badge: "451 / 500",
+        badgeClass: "tag-violet",
+        arch: "Bi-temporal knowledge graph (`t_valid` / `t_invalid`) + async LLM episode extraction",
+        zeroLlmWrite: false,
+        latencySortMs: 104,
+        latencyLabel: "104 / 162 ms",
+        latencySub: "p50 / p95 retrieval (2.58 s paper E2E)",
+        writeSortCalls: 2.5,
+        writeLabel: "Async LLM graph queue",
+        writeSub: "Entity + edge extraction per episode",
+        scores: {
+          overall: { pct: 90.2, display: "90.2%", sub: "451 / 500 (71.2% in GPT-4o paper)" },
+          single_session: { pct: 94.2, display: "94.2%", sub: "96.4% A · 94.3% U · 90.0% P" },
+          multi_session: { pct: 83.5, display: "83.5%", sub: "Multi-scope retrieval" },
+          knowledge_update: { pct: 93.6, display: "93.6%", sub: "Bi-temporal edge invalidation" },
+          temporal_reasoning: { pct: 90.2, display: "90.2%", sub: "Temporal graph + GPT-5.4" },
+          abstention: { pct: null, display: "Not stated", sub: "Abstention split not separate" },
+          hebrew: { pct: null, display: "Not evaluated", sub: "EN LongMemEval published" }
+        },
+        protocol: "90.2% (451/500) reported on Zep Research using 5-way multi-scope client retrieval (4,408 median tokens, 104/162 ms p50/p95). Peer-reviewed paper (arXiv:2501.13956 Table 2) reported 71.2% with `gpt-4o` (vs. 60.2% full-context baseline).",
+        models: "2026 Zep Cloud run: `gpt-5.4` reader & judge. 2025 arXiv paper: `gpt-4o` reader & official judge (71.2%).",
+        caveats: "Background episode ingestion queues LLM entity/edge extraction asynchronously before newly written turns become searchable in the graph.",
+        sources: [
+          { label: "Zep Benchmarks", url: "https://www.getzep.com/research/memory-benchmarks" },
+          { label: "arXiv:2501.13956", url: "https://arxiv.org/abs/2501.13956" },
+          { label: "Graphiti Repo", url: "https://github.com/getzep/graphiti" }
+        ]
+      },
+      {
+        id: "letta",
+        name: "Letta / MemGPT",
+        leader: false,
+        badge: "LoCoMo Baseline",
+        badgeClass: "tag-amber",
+        arch: "Stateful agent harness + Letta Filesystem (`search_files`, `grep`, `open`)",
+        zeroLlmWrite: false,
+        latencySortMs: 3500,
+        latencyLabel: "Iterative tool loop",
+        latencySub: "Multi-turn agentic search per query",
+        writeSortCalls: 1.0,
+        writeLabel: "Agent LLM tool / embed",
+        writeSub: "File chunking or archival tool calls",
+        scores: {
+          overall: { pct: 74.0, display: "74.0% (LoCoMo)", sub: "Self-reported LoCoMo (77.7% 3P LME)" },
+          single_session: { pct: null, display: "N/A (LoCoMo)", sub: "No 1P LongMemEval split" },
+          multi_session: { pct: null, display: "N/A (LoCoMo)", sub: "No 1P LongMemEval split" },
+          knowledge_update: { pct: null, display: "N/A (LoCoMo)", sub: "No 1P LongMemEval split" },
+          temporal_reasoning: { pct: null, display: "N/A (LoCoMo)", sub: "No 1P LongMemEval split" },
+          abstention: { pct: null, display: "N/A (LoCoMo)", sub: "Adversarial excluded in LoCoMo" },
+          hebrew: { pct: null, display: "Not evaluated", sub: "EN LoCoMo published" }
+        },
+        protocol: "Letta self-reports 74.0% on LoCoMo (1,540 questions) by attaching transcripts as files and letting a `gpt-4o-mini` agent run `search_files` and `grep`. Letta has not published a first-party LongMemEval run; third-party OmniMemEval reported 77.67% for Letta Cloud on LongMemEval-S.",
+        models: "Agent & Reader: `gpt-4o-mini` (Letta Filesystem blog, Aug 2025).",
+        caveats: "Shown with explicit `(LoCoMo)` label because Letta evaluates on LoCoMo and its own Letta Leaderboard rather than publishing a first-party LongMemEval table.",
+        sources: [
+          { label: "Letta Blog", url: "https://www.letta.com/blog/benchmarking-ai-agent-memory" },
+          { label: "Letta Leaderboard", url: "https://github.com/letta-ai/letta-leaderboard" },
+          { label: "arXiv:2310.08560", url: "https://arxiv.org/abs/2310.08560" }
+        ]
+      }
+    ];
+
+    let activeCategory = "overall";
+    let openDetails = new Set(["memoreal"]);
+
+    function fmtText(str) {
+      return escHtml(str).replace(/`([^`]+)`/g, "<code>$1</code>");
+    }
+
+    function escHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#39;"
+      }[ch]));
+    }
+
+    function renderLeaderboard() {
+      const sortBy = document.getElementById("sort-select").value;
+      const filterMode = document.getElementById("filter-write").value;
+      const catInfo = CATEGORIES[activeCategory] || CATEGORIES.overall;
+
+      document.getElementById("cat-title").textContent = catInfo.title;
+      document.getElementById("cat-desc").innerHTML = fmtText(catInfo.desc);
+
+      let rows = SYSTEMS.filter((sys) => {
+        if (filterMode === "zero_llm" && !sys.zeroLlmWrite) return false;
+        if (filterMode === "has_cat" && sys.scores[activeCategory]?.pct === null) return false;
+        return true;
+      });
+
+      rows.sort((a, b) => {
+        if (sortBy === "latency") return a.latencySortMs - b.latencySortMs;
+        if (sortBy === "write_cost") return a.writeSortCalls - b.writeSortCalls || (b.scores[activeCategory]?.pct ?? -1) - (a.scores[activeCategory]?.pct ?? -1);
+        const sa = a.scores[activeCategory]?.pct ?? -1;
+        const sb = b.scores[activeCategory]?.pct ?? -1;
+        return sb - sa;
+      });
+
+      const tbody = document.getElementById("leaderboard-body");
+      tbody.innerHTML = rows.map((sys, idx) => {
+        const sc = sys.scores[activeCategory] || { pct: null, display: "N/A", sub: "" };
+        const hasPct = typeof sc.pct === "number";
+        const widthPct = hasPct ? Math.max(4, Math.min(100, sc.pct)) : 0;
+        const isExpanded = openDetails.has(sys.id);
+
+        const sourcesHtml = sys.sources.map((s) =>
+          `<a class="src-chip" href="${escHtml(s.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${escHtml(s.label)} ↗</a>`
+        ).join("");
+
+        return `
+          <tr class="vendor-row ${sys.leader ? "leader" : ""}" data-vendor="${escHtml(sys.id)}" tabindex="0" role="button" aria-expanded="${isExpanded}">
+            <td><span class="rank-badge">${idx + 1}</span></td>
+            <td>
+              <div class="sys-name">
+                <span>${escHtml(sys.name)}</span>
+                <span class="tag ${escHtml(sys.badgeClass)}">${escHtml(sys.badge)}</span>
+              </div>
+              <div class="sys-arch">${fmtText(sys.arch)}</div>
+            </td>
+            <td class="score-cell">
+              <div class="score-top">
+                <span class="score-num">${escHtml(sc.display)}</span>
+                <span class="score-sub">${fmtText(sc.sub)}</span>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <div class="bar-fill ${hasPct ? "" : "na"}" style="width:${widthPct}%"></div>
+              </div>
+            </td>
+            <td>
+              <div class="mono" style="font-size:13.5px;font-weight:600;color:${sys.leader ? "var(--mint)" : "var(--ink)"}">${escHtml(sys.latencyLabel)}</div>
+              <div style="font-size:12px;color:var(--muted)">${escHtml(sys.latencySub)}</div>
+            </td>
+            <td>
+              <div class="mono" style="font-size:13.5px;font-weight:600;color:${sys.zeroLlmWrite ? "var(--mint)" : "var(--ink)"}">${escHtml(sys.writeLabel)}</div>
+              <div style="font-size:12px;color:var(--muted)">${escHtml(sys.writeSub)}</div>
+            </td>
+            <td>
+              <div class="src-links">${sourcesHtml}</div>
+            </td>
+          </tr>
+          <tr class="detail-row ${isExpanded ? "open" : ""}" id="detail-${escHtml(sys.id)}">
+            <td colspan="6">
+              <div class="detail-box">
+                <div>
+                  <h4>Evaluation Protocol</h4>
+                  <p>${fmtText(sys.protocol)}</p>
+                </div>
+                <div>
+                  <h4>Reader &amp; Judge Stack</h4>
+                  <p>${fmtText(sys.models)}</p>
+                </div>
+                <div>
+                  <h4>Scope &amp; Caveats</h4>
+                  <p>${fmtText(sys.caveats)}</p>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll("tr.vendor-row").forEach((tr) => {
+        const toggle = () => {
+          const vid = tr.getAttribute("data-vendor");
+          if (openDetails.has(vid)) openDetails.delete(vid);
+          else openDetails.add(vid);
+          renderLeaderboard();
+        };
+        tr.addEventListener("click", toggle);
+        tr.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggle();
+          }
+        });
+      });
+    }
+
+    function updateSimulator() {
+      const writes = Number(document.getElementById("writes-slider").value);
+      const recalls = Number(document.getElementById("recalls-slider").value);
+      document.getElementById("writes-val").textContent = writes.toLocaleString();
+      document.getElementById("recalls-val").textContent = recalls.toLocaleString();
+
+      document.getElementById("sim-mem-calls").textContent = "0 LLM calls";
+      const memMin = (recalls * 0.0129) / 60;
+      document.getElementById("sim-mem-time").textContent =
+        memMin < 60 ? `${memMin.toFixed(1)} min` : `${(memMin / 60).toFixed(2)} hrs`;
+
+      const lowK = Math.round(writes / 1000).toLocaleString();
+      const highK = Math.round((writes * 2) / 1000).toLocaleString();
+      document.getElementById("sim-llm-calls").textContent = `${lowK}K–${highK}K LLM calls`;
+
+      const zepHrs = (recalls * 0.104) / 3600;
+      const mbHrs = (recalls * 2.53) / 3600;
+      document.getElementById("sim-llm-time").textContent = `${zepHrs.toFixed(1)}–${mbHrs.toFixed(1)} hrs`;
+    }
+
+    document.querySelectorAll("#category-pills .pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeCategory = btn.getAttribute("data-cat");
+        document.querySelectorAll("#category-pills .pill").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b === btn));
+        });
+        renderLeaderboard();
+      });
+    });
+
+    document.getElementById("sort-select").addEventListener("change", renderLeaderboard);
+    document.getElementById("filter-write").addEventListener("change", renderLeaderboard);
+    document.getElementById("writes-slider").addEventListener("input", updateSimulator);
+    document.getElementById("recalls-slider").addEventListener("input", updateSimulator);
+
+    renderLeaderboard();
+    updateSimulator();
+  </script>
+</body>
+</html>
